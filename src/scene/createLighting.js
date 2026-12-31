@@ -1,86 +1,83 @@
 import * as THREE from 'three';
 
-function createOutdoorEnvironment(renderer) {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-
-  const envScene = new THREE.Scene();
-
-  const domeGeo = new THREE.SphereGeometry(20, 32, 24);
-  const pos = domeGeo.attributes.position;
+function createSkyDome(sunDir) {
+  const geo = new THREE.SphereGeometry(520, 24, 16);
+  const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
 
-  const zenith = new THREE.Color('#6aa3e6');
-  const horizon = new THREE.Color('#e5efe8');
-  const ground = new THREE.Color('#3c5228');
+  const horizon = new THREE.Color('#d4e8f2');
+  const midSky = new THREE.Color('#7eb8eb');
+  const zenith = new THREE.Color('#4c8ed4');
+  const sunGlow = new THREE.Color('#fff2cf');
+  const dir = new THREE.Vector3();
   const tmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
-    const ny = THREE.MathUtils.clamp(pos.getY(i) / 20, -1, 1);
-    if (ny >= 0) {
-      tmp.copy(horizon).lerp(zenith, Math.pow(ny, 0.65));
+    dir.fromBufferAttribute(pos, i).normalize();
+    const h = THREE.MathUtils.clamp(dir.y, 0, 1);
+
+    if (h < 0.28) {
+      tmp.copy(horizon).lerp(midSky, Math.pow(h / 0.28, 0.85));
     } else {
-      tmp.copy(horizon).lerp(ground, Math.pow(-ny, 0.55));
+      tmp.copy(midSky).lerp(zenith, Math.pow((h - 0.28) / 0.72, 0.75));
     }
+
+    const sunDot = Math.max(dir.dot(sunDir), 0);
+    const glow = Math.pow(sunDot, 7) * 0.42 + Math.pow(sunDot, 28) * 0.35;
+    tmp.lerp(sunGlow, THREE.MathUtils.clamp(glow, 0, 0.65));
+
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
     colors[i * 3 + 2] = tmp.b;
   }
 
-  domeGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const domeMat = new THREE.MeshBasicMaterial({
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.MeshBasicMaterial({
     vertexColors: true,
-    side: THREE.BackSide
+    side: THREE.BackSide,
+    fog: false,
+    depthWrite: false
   });
-  const dome = new THREE.Mesh(domeGeo, domeMat);
-  envScene.add(dome);
 
-  const sunGlowGeo = new THREE.SphereGeometry(2.2, 16, 16);
-  const sunGlowMat = new THREE.MeshBasicMaterial({ color: '#fff4d8' });
-  const sunGlow = new THREE.Mesh(sunGlowGeo, sunGlowMat);
-  sunGlow.position.set(-12, 13, 6);
-  envScene.add(sunGlow);
-
-  const envRT = pmrem.fromScene(envScene, 0.04);
-
-  domeGeo.dispose();
-  domeMat.dispose();
-  sunGlowGeo.dispose();
-  sunGlowMat.dispose();
-  pmrem.dispose();
-
-  return envRT;
+  const sky = new THREE.Mesh(geo, mat);
+  sky.name = 'sky_dome';
+  sky.matrixAutoUpdate = false;
+  sky.updateMatrix();
+  return sky;
 }
 
 /**
- * Configures atmospheric sky background, distance fog, afternoon sunlight,
- * hemisphere bounce lighting, and procedural outdoor IBL.
+ * Configures lightweight sky dome, horizon fog, static directional sunlight
+ * shadows, and hemisphere fill (no heavy PMREM cubemap needed for Lambert PBR).
  */
-export function createLighting(scene, renderer) {
-  const skyColor = new THREE.Color('#c9dfec');
+export function createLighting(scene, renderer, quality) {
+  const skyColor = new THREE.Color('#cbe2ef');
   scene.background = skyColor;
-  scene.fog = new THREE.FogExp2(skyColor, 0.0055);
+  scene.fog = new THREE.FogExp2(skyColor, 0.0052);
 
-  const sun = new THREE.DirectionalLight('#fff3d6', 2.65);
-  sun.position.set(-45, 52, 24);
+  const sunPos = new THREE.Vector3(-95, 42, 35);
+  const sunDir = sunPos.clone().normalize();
+
+  const skyDome = createSkyDome(sunDir);
+  scene.add(skyDome);
+
+  const sun = new THREE.DirectionalLight('#ffefd2', 3.4);
+  sun.position.copy(sunPos);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
   sun.shadow.camera.near = 10;
-  sun.shadow.camera.far = 160;
-  sun.shadow.camera.left = -70;
-  sun.shadow.camera.right = 70;
-  sun.shadow.camera.top = 70;
-  sun.shadow.camera.bottom = -70;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.03;
+  sun.shadow.camera.far = 420;
+  sun.shadow.camera.left = -175;
+  sun.shadow.camera.right = 175;
+  sun.shadow.camera.top = 175;
+  sun.shadow.camera.bottom = -175;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.06;
   scene.add(sun);
 
-  const hemi = new THREE.HemisphereLight('#b8dcff', '#4b5e34', 0.9);
+  const hemi = new THREE.HemisphereLight('#9cc8f5', '#2b3d22', 0.72);
   scene.add(hemi);
 
-  const envRT = createOutdoorEnvironment(renderer);
-  scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.55;
-
-  return { sun, hemi, envRT };
+  return { sun, hemi, skyDome, sunDir };
 }

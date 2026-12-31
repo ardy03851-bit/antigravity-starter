@@ -1,14 +1,16 @@
 # antigravity-starter
 
-Minimal 3D WebGL + CSS indie-game terrain base built with Three.js and Vite.
+Stylized 3D WebGL indie-game terrain scene built with Three.js, Vite, and Blender.
 
-## Current Base
+**Live demo:** https://ardy03851-bit.github.io/antigravity-starter/
 
-- **Procedural grass terrain**: Seeded multi-octave 2D noise generating smooth rolling meadow hills with subtle macro vertex-color variation.
-- **2K PBR grass material**: Uses OpenGL normal, color, roughness, and ambient occlusion textures (`public/textures/grass_01_2k/`).
-- **Locked elevated camera**: Fixed 3/4 view pitched at 45° and offset slightly to the side (no movement controls yet).
-- **Atmospheric lighting**: Directional afternoon sunlight with soft shadows, hemisphere sky/ground fill, distance fog, and procedural outdoor IBL.
-- **CSS viewport framing**: Subtle radial vignette, smooth loading fade-out overlay, and a minimal status badge.
+## Features
+
+- **Sculpted procedural terrain**: Rolling meadow hills, ridges, and valleys with 2K stylized PBR grass maps (`grass_01_2k`).
+- **Dual-LOD GPU waving grass**: 28,000 frustum-packed tufts (84,000 blades) on PC / 13,000 on iPad with zero texture fetches, rolling wind waves, and baked analytical hill & tree shadows.
+- **3 Blender-authored tree variants** (`tree_oak`, `tree_tall`, `tree_wide`): Flared-root 2K bark trunks and soft painterly foliage clouds waving cleanly in sync with the wind.
+- **Stylized ground props & spring plants**: Mossy boulder slabs, meadow stone clusters, weathered bark stumps, and waving pink spring wildflower bud sprigs.
+- **PC & iPad optimizations**: Adaptive quality profiles, static baked shadow maps, Lambert PBR shading, frustum culling, visibility pause, and focus-aware frame pacing.
 
 ## Run Locally
 

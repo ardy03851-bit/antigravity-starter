@@ -98,15 +98,17 @@ export function fbm2D(noise, x, z, { octaves = 4, lacunarity = 2.0, gain = 0.5 }
 }
 
 /**
- * Samples smooth rolling meadow terrain elevation at world coordinates (x, z).
+ * Samples sculpted 3D rolling meadow hills, ridges, and valleys at world coordinates (x, z).
  */
 export function sampleTerrainHeight(noise, x, z) {
   const macroWave =
-    Math.sin(x * 0.032 + 0.6) * Math.cos(z * 0.028 - 0.4) * 1.15;
-  const baseHills = noise(x * 0.022, z * 0.022) * 4.2;
-  const undulations = noise(x * 0.055 + 17.3, z * 0.055 - 9.1) * 1.35;
-  const swells = noise(x * 0.13 - 31.7, z * 0.13 + 23.4) * 0.35;
-  const micro = noise(x * 0.28 + 47.2, z * 0.28 - 53.8) * 0.1;
+    Math.sin(x * 0.02 + 0.5) * Math.cos(z * 0.018 - 0.3) * 3.2;
+  const primaryHills = noise(x * 0.015, z * 0.015) * 10.5;
+  const ridgeRaw = 1.0 - Math.abs(noise(x * 0.026 + 11.4, z * 0.026 - 7.8));
+  const ridges = (ridgeRaw * ridgeRaw - 0.45) * 5.8;
+  const secondaryHills = noise(x * 0.055 + 17.3, z * 0.055 - 9.1) * 2.2;
+  const swells = noise(x * 0.12 - 31.7, z * 0.12 + 23.4) * 0.55;
+  const micro = noise(x * 0.26 + 47.2, z * 0.26 - 53.8) * 0.16;
 
-  return macroWave + baseHills + undulations + swells + micro;
+  return macroWave + primaryHills + ridges + secondaryHills + swells + micro;
 }
